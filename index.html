@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Key Explorers</title>
+<meta name="theme-color" content="#fff8ec">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⌨️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fff8ec;
+  --ink: #2b2d42;
+  --muted: #8d8fa3;
+  --sun: #ffd166;
+  --coral: #ef6f6c;
+  --mint: #06d6a0;
+  --sky: #4cc9f0;
+  --grape: #9b5de5;
+  --pink: #f15bb5;
+  --key-edge: #d9d4c7;
+  --shadow: #e9e1cf;
+  --font: "Andika", "Comic Sans MS", "Chalkboard SE", ui-rounded, "Arial Rounded MT Bold", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  background-image: radial-gradient(circle at 12% 18%, #ffe9c2 0 120px, transparent 121px),
+                    radial-gradient(circle at 88% 78%, #e3f6ff 0 160px, transparent 161px);
+  color: var(--ink);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+button { font-family: inherit; color: inherit; cursor: pointer; }
+
+/* ---------- Top bar ---------- */
+.bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.icon-btn {
+  width: 48px; height: 48px; border-radius: 14px; border: 0; background: #fff;
+  box-shadow: 0 3px 0 var(--key-edge); font-size: 24px; display: grid; place-items: center;
+}
+.icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--key-edge); }
+.icon-btn svg { width: 24px; height: 24px; }
+.bar-right { margin-left: auto; display: flex; gap: 10px; }
+.player-tag { display: flex; align-items: center; gap: 10px; font-size: clamp(18px, 2.6vw, 26px); font-weight: 700; }
+.tag-emoji { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; }
+.tag-stars { background: #fff; padding: 4px 14px; border-radius: 999px; box-shadow: 0 2px 0 var(--key-edge); }
+.tag-stars.bump { animation: bump .5s; }
+
+/* ---------- Stage ---------- */
+#stage { display: flex; align-items: center; justify-content: center; min-height: 0; padding: 8px 16px; position: relative; }
+
+/* Who's playing */
+.who { text-align: center; }
+.who h1 { font-size: clamp(32px, 6vw, 64px); margin: 0 0 28px; }
+.who-row { display: flex; gap: clamp(16px, 4vw, 48px); justify-content: center; flex-wrap: wrap; }
+.who-card {
+  width: clamp(200px, 30vw, 320px); padding: 24px 16px; border-radius: 32px;
+  border: 6px solid var(--pc); background: #fff; box-shadow: 0 8px 0 var(--pc);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; transition: transform .15s;
+}
+.who-card:hover { transform: translateY(-4px) rotate(-1deg); }
+.who-card:active { transform: translateY(4px); box-shadow: 0 3px 0 var(--pc); }
+.who-emoji { font-size: clamp(56px, 9vw, 96px); line-height: 1.1; }
+.who-name { font-size: clamp(26px, 4vw, 40px); font-weight: 700; }
+.who-stars { font-size: 22px; }
+.note { margin-top: 28px; color: var(--muted); font-size: 17px; }
+
+/* Menu */
+.menu-wrap { display: flex; flex-direction: column; align-items: center; gap: 22px; width: min(980px, 100%); }
+.menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 2.5vw, 28px); width: 100%; }
+.tile {
+  border-radius: 28px; background: #fff; padding: clamp(14px, 2.5vw, 28px) 10px;
+  border: 5px solid var(--tc); box-shadow: 0 7px 0 var(--tc);
+  display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform .15s;
+}
+.tile:hover { transform: translateY(-4px); }
+.tile:active { transform: translateY(4px); box-shadow: 0 3px 0 var(--tc); }
+.tile .te { font-size: clamp(46px, 8vw, 88px); line-height: 1.1; }
+.tile .tl { font-size: clamp(18px, 2.4vw, 28px); font-weight: 700; }
+.progress { display: flex; align-items: center; gap: 8px; font-size: 26px; }
+.progress .dot { width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px var(--key-edge); }
+.progress .dot.on { background: var(--sun); box-shadow: inset 0 0 0 3px #e0b23f; }
+
+/* Game screens */
+.game { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; }
+.prompt { font-size: clamp(24px, 4vw, 42px); color: var(--muted); font-weight: 700; text-align: center; }
+.target {
+  font-size: min(32vh, 26vw); line-height: 1; font-weight: 700; color: var(--grape);
+  background: #fff; border-radius: 40px; padding: .02em .25em .08em; box-shadow: 0 10px 0 var(--shadow);
+  min-width: 1.2em; text-align: center;
+}
+.target.got { color: var(--mint); animation: pop .5s; }
+.reveal { font-size: clamp(28px, 5vw, 52px); min-height: 1.4em; text-align: center; max-width: 92vw; }
+
+.ex-main { font-size: min(30vh, 24vw); line-height: 1.05; display: flex; align-items: baseline; gap: .15em; font-weight: 700; }
+.ex-main .small { font-size: .6em; opacity: .8; }
+.ex-sub { font-size: clamp(28px, 5vw, 56px); text-align: center; max-width: 90vw; }
+
+.objs { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 2vw, 22px); max-width: min(900px, 95vw); padding: 16px; }
+.obj { font-size: clamp(48px, min(11vw, 13vh), 110px); line-height: 1.1; position: relative; animation: drop .4s backwards; transition: transform .2s, filter .2s; }
+.obj.counted { transform: scale(1.15); filter: drop-shadow(0 0 10px var(--sun)); }
+.obj.counted::after {
+  content: attr(data-n); position: absolute; top: -.15em; right: -.25em; font-size: .38em;
+  background: var(--grape); color: #fff; border-radius: 50%; width: 1.5em; height: 1.5em;
+  display: grid; place-items: center; font-weight: 700; font-family: var(--font);
+}
+
+.spell-emoji { font-size: min(20vh, 18vw); line-height: 1.15; }
+.slots { display: flex; gap: clamp(6px, 1.4vw, 16px); font-size: min(15vh, calc(78vw / (var(--n) * 1.3)), 130px); }
+.slot {
+  font-weight: 700; width: 1.1em; height: 1.35em; display: grid; place-items: center;
+  background: #fff; border-radius: .2em; box-shadow: 0 6px 0 var(--shadow); color: #cfc8b8;
+}
+.slot.now { color: var(--ink); outline: 5px solid var(--sun); animation: breathe 1.2s ease-in-out infinite; }
+.slot.done { color: #fff; background: var(--mint); box-shadow: 0 6px 0 #04a57b; }
+
+.shake { animation: shake .4s; }
+
+/* ---------- Keyboard ---------- */
+.keyboard {
+  --k: min(7.2vw, 8.4vh, 68px);
+  --g: calc(var(--k) * .12);
+  display: flex; justify-content: center; padding: 8px 0 18px;
+}
+.keyboard[hidden] { display: none; }
+.kb-inner { width: calc(10.5 * var(--k) + 10 * var(--g)); display: flex; flex-direction: column; gap: var(--g); }
+.kb-row { display: flex; gap: var(--g); }
+.kb-row:nth-child(2) { padding-left: calc(var(--k) * .5); }
+.kb-row:nth-child(3) { padding-left: calc(var(--k) * .75); }
+.kb-row:nth-child(4) { padding-left: calc(var(--k) * 1.25); }
+.kb-row:nth-child(5) { padding-left: calc(var(--k) * 2.6); }
+.key {
+  width: var(--k); height: var(--k); border-radius: calc(var(--k) * .2); border: 0; background: #fff;
+  box-shadow: 0 calc(var(--k) * .08) 0 var(--key-edge); font-size: calc(var(--k) * .45); font-weight: 700;
+  position: relative; padding: 0; transition: background .15s;
+}
+.key.space { width: calc(var(--k) * 5); }
+.key.bump::after {
+  content: ""; position: absolute; bottom: 16%; left: 50%; width: 24%; height: 3px;
+  border-radius: 2px; background: #b9b2a3; transform: translateX(-50%);
+}
+.key.hint { background: var(--sun); animation: glow 1s ease-in-out infinite; }
+.key.pressed { transform: translateY(3px); box-shadow: 0 1px 0 var(--key-edge); }
+.key.right { background: var(--mint) !important; color: #fff; }
+.key.wrong { background: var(--coral) !important; color: #fff; animation: shake .35s; }
+
+/* ---------- Effects ---------- */
+.fx { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+.spark {
+  position: fixed; font-size: 34px; pointer-events: none; transform: translate(-50%, -50%);
+  animation: spark 1s ease-out forwards;
+}
+.overlay { position: fixed; inset: 0; background: rgba(43, 45, 66, .55); display: grid; place-items: center; z-index: 50; }
+.overlay.fw { background: rgba(20, 22, 48, .82); cursor: pointer; }
+.overlay.fw canvas { position: absolute; inset: 0; }
+.fw-msg {
+  position: relative; font-size: clamp(44px, 8vw, 96px); font-weight: 700; color: #fff;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, .35); animation: pop .6s; pointer-events: none;
+}
+.toast {
+  position: fixed; left: 50%; top: 16%; transform: translateX(-50%); background: #fff; padding: 14px 28px;
+  border-radius: 999px; font-size: clamp(22px, 3vw, 32px); font-weight: 700; box-shadow: 0 6px 0 var(--key-edge);
+  z-index: 55; animation: toast 1.9s forwards; white-space: nowrap;
+}
+
+@keyframes pop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes bump { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.3); } }
+@keyframes shake { 0%, 100% { translate: 0; } 20% { translate: -10px; } 40% { translate: 10px; } 60% { translate: -6px; } 80% { translate: 6px; } }
+@keyframes glow {
+  0%, 100% { box-shadow: 0 calc(var(--k) * .08) 0 #e0b23f, 0 0 0 0 rgba(255, 209, 102, .95); }
+  50% { box-shadow: 0 calc(var(--k) * .08) 0 #e0b23f, 0 0 0 calc(var(--k) * .22) rgba(255, 209, 102, 0); }
+}
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes drop { from { transform: translateY(-40px) scale(.6); opacity: 0; } }
+@keyframes spark { to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)) scale(.5); opacity: 0; } }
+@keyframes toast { 0% { opacity: 0; translate: 0 -10px; } 12%, 85% { opacity: 1; translate: 0 0; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spark, .obj, .target.got, .fw-msg, .shake, .key.wrong, .slot.now { animation: none !important; }
+}
+
+/* ---------- Grown-up settings ---------- */
+dialog {
+  border: 0; border-radius: 24px; padding: 24px 28px; width: min(780px, 94vw); max-height: 92vh;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; user-select: text; -webkit-user-select: text; color: var(--ink);
+}
+dialog::backdrop { background: rgba(43, 45, 66, .5); }
+dialog h2 { margin: 0 0 4px; }
+.set-sub { color: #666; margin: 0 0 16px; font-size: 14px; line-height: 1.45; }
+#setPlayers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+fieldset { border: 2px solid #eee; border-radius: 16px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; }
+legend { font-weight: 700; padding: 0 6px; }
+fieldset label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; color: #444; }
+dialog input, dialog select { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid #ccc; background: #fff; }
+.checks { display: flex; gap: 24px; margin: 16px 0 6px; }
+.checks label { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.btn { padding: 10px 18px; border-radius: 12px; border: 1px solid #ccc; background: #fff; font-size: 16px; font-family: inherit; }
+.btn.primary { background: var(--grape); color: #fff; border-color: var(--grape); }
+.link { background: none; border: 0; color: #b33; text-decoration: underline; font-size: 13px; align-self: flex-start; padding: 0; font-family: inherit; }
+details { margin-top: 12px; font-size: 14px; color: #444; line-height: 1.5; }
+details summary { cursor: pointer; font-weight: 600; }
+details ul { margin: 8px 0 0; padding-left: 20px; }
+@media (max-width: 640px) { #setPlayers { grid-template-columns: 1fr; } .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <button id="homeBtn" class="icon-btn" aria-label="Home">🏠</button>
+  <div id="playerTag" class="player-tag"></div>
+  <div class="bar-right">
+    <button id="fsBtn" class="icon-btn" aria-label="Full screen" title="Full screen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button id="settingsBtn" class="icon-btn" aria-label="Grown-up settings" title="Grown-up settings">⚙️</button>
+  </div>
+</header>
+
+<main id="stage"></main>
+<div id="keyboard" class="keyboard" hidden></div>
+<div id="fx" class="fx"></div>
+
+<dialog id="settings">
+  <form method="dialog" id="setForm">
+    <h2>Grown-up settings</h2>
+    <p class="set-sub">Settings and stars are saved in this browser only. Each child can have their own level.</p>
+    <div id="setPlayers"></div>
+    <div class="checks">
+      <label><input type="checkbox" name="sound"> Sound effects</label>
+      <label><input type="checkbox" name="voice"> Talking voice</label>
+    </div>
+    <details>
+      <summary>Tips</summary>
+      <ul>
+        <li>Start with <b>Press any key</b> and <b>Find letters</b> with hints always on. Switch hints to "after 2 misses" once they find most keys without help.</li>
+        <li>The keys on a real keyboard are capitals, so CAPITALS on screen is the easier match. Switch to lowercase once capitals are easy.</li>
+        <li>F and J have little bumps on real keyboards too. Worth pointing out.</li>
+        <li>Full screen (button at top) in Chrome locks most keys, so stray presses will not close the tab. Hold Esc to exit.</li>
+        <li>Short sessions (5 to 10 minutes) work best. Every 10 stars sets off fireworks.</li>
+      </ul>
+    </details>
+    <div class="dlg-actions">
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+
+/* ================= Data ================= */
+const LETTERS = {
+  a: ["apple", "🍎"], b: ["bear", "🐻"], c: ["cat", "🐱"], d: ["dog", "🐶"], e: ["egg", "🥚"],
+  f: ["fish", "🐟"], g: ["grapes", "🍇"], h: ["hat", "🎩"], i: ["ice cream", "🍦"], j: ["juice", "🧃"],
+  k: ["kite", "🪁"], l: ["lion", "🦁"], m: ["moon", "🌙"], n: ["nose", "👃"], o: ["octopus", "🐙"],
+  p: ["pig", "🐷"], q: ["queen", "👸"], r: ["rabbit", "🐰"], s: ["sun", "☀️"], t: ["tiger", "🐯"],
+  u: ["umbrella", "☂️"], v: ["volcano", "🌋"], w: ["whale", "🐳"], x: ["fox", "🦊"], y: ["yo-yo", "🪀"],
+  z: ["zebra", "🦓"]
+};
+// Spoken letter names (respelled so speech engines say the letter, not the word "a")
+const SAY = {
+  a: "ay", b: "bee", c: "see", d: "dee", e: "ee", f: "eff", g: "gee", h: "aitch", i: "eye", j: "jay",
+  k: "kay", l: "ell", m: "em", n: "en", o: "oh", p: "pee", q: "cue", r: "are", s: "ess", t: "tee",
+  u: "you", v: "vee", w: "double you", x: "ex", y: "why", z: "zee"
+};
+const NUM = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const FW_COLORS = ["#ffd166", "#f15bb5", "#4cc9f0", "#06d6a0", "#ff9f1c", "#9b5de5", "#ef6f6c"];
+const PRAISE = ["Yes!", "Great job!", "You found it!", "Awesome!", "Super!", "Well done!", "Hooray!", "Nice one!"];
+const OBJECTS = [
+  { one: "apple", many: "apples", e: "🍎" }, { one: "star", many: "stars", e: "⭐" },
+  { one: "duck", many: "ducks", e: "🦆" }, { one: "car", many: "cars", e: "🚗" },
+  { one: "fish", many: "fish", e: "🐟" }, { one: "balloon", many: "balloons", e: "🎈" },
+  { one: "cookie", many: "cookies", e: "🍪" }, { one: "frog", many: "frogs", e: "🐸" },
+  { one: "strawberry", many: "strawberries", e: "🍓" }, { one: "dinosaur", many: "dinosaurs", e: "🦕" },
+  { one: "flower", many: "flowers", e: "🌼" }, { one: "ball", many: "balls", e: "⚽" }
+];
+const WORDS = [
+  ["cat", "🐱"], ["dog", "🐶"], ["sun", "☀️"], ["pig", "🐷"], ["bus", "🚌"], ["hat", "🎩"],
+  ["bed", "🛏️"], ["fox", "🦊"], ["bee", "🐝"], ["cow", "🐮"], ["car", "🚗"], ["egg", "🥚"],
+  ["owl", "🦉"], ["ant", "🐜"], ["bat", "🦇"], ["box", "📦"], ["cup", "🥤"], ["hen", "🐔"],
+  ["bug", "🐛"], ["map", "🗺️"]
+];
+const P_COLORS = ["#4cc9f0", "#f15bb5"];
+const P_EMOJI = ["🚀", "🌈"];
+const TILE_COLORS = ["#4cc9f0", "#9b5de5", "#f15bb5", "#06d6a0", "#ef6f6c", "#ffb703"];
+const FUN_COLORS = ["#9b5de5", "#f15bb5", "#4cc9f0", "#06d6a0", "#ef6f6c", "#ff9f1c"];
+
+/* ================= Helpers ================= */
+const $ = s => document.querySelector(s);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function loadJSON(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+function saveJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+
+const stage = $("#stage"), kb = $("#keyboard"), fx = $("#fx"), tag = $("#playerTag"), dlg = $("#settings");
+
+/* ================= State ================= */
+const DEFAULT_NAMES = ["S", "E"];
+const DEF_PLAYER = i => ({ name: DEFAULT_NAMES[i], hints: "always", upper: true, countMax: 5 });
+const savedSet = loadJSON("kx-settings") || {};
+const settings = {
+  sound: savedSet.sound !== false,
+  voice: savedSet.voice !== false,
+  players: [0, 1].map(i => {
+    const p = Object.assign(DEF_PLAYER(i), (savedSet.players || [])[i] || {});
+    if (/^Player \d$/.test(p.name)) p.name = DEFAULT_NAMES[i];
+    return p;
+  })
+};
+const savedProg = loadJSON("kx-progress") || {};
+const progress = {
+  stars: [0, 1].map(i => (savedProg.stars || [])[i] || 0)
+};
+
+let player = null;      // 0 or 1
+let screen = "who";     // who | menu | game
+let mode = null;        // active game object { start, onKey }
+let busy = false;       // ignore input during celebrations
+let overlayOpen = false;
+let mashTimes = [];
+let correctCount = 0;   // spoken praise only on every 5th correct answer
+let timers = [];
+
+const P = () => settings.players[player];
+const disp = ch => (P().upper ? ch.toUpperCase() : ch);
+function praise() {
+  correctCount++;
+  return correctCount % 5 === 0 ? pick(PRAISE) + " " : "";
+}
+const keyName = k => (k === " " ? "space" : /\d/.test(k) ? NUM[+k] : SAY[k]);
+
+function later(fn, ms) {
+  const id = setTimeout(() => { timers = timers.filter(t => t !== id); fn(); }, ms);
+  timers.push(id);
+  return id;
+}
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+/* ================= Sound ================= */
+let actx = null;
+function unlockAudio() {
+  if (!settings.sound) return null;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  } catch (e) { return null; }
+}
+function tone(freq, start, dur, type = "sine", vol = 0.15) {
+  const a = unlockAudio();
+  if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  const t = a.currentTime + start;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+const sfx = {
+  tap() { tone(660, 0, 0.09, "triangle", 0.08); },
+  tick(i) { tone(440 + i * 55, 0, 0.12, "triangle", 0.1); },
+  yes() { [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.25, "triangle", 0.15)); },
+  oops() { tone(240, 0, 0.16, "sine", 0.12); tone(200, 0.12, 0.2, "sine", 0.1); },
+  big() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.1, 0.4, "triangle", 0.16)); }
+};
+
+/* ================= Speech ================= */
+let voice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v => /^en[-_]US/i.test(v.lang) && /Samantha|Google US English|Aria|Jenny|Ava|Zira/i.test(v.name))
+       || vs.find(v => /^en[-_]US/i.test(v.lang))
+       || vs.find(v => /^en/i.test(v.lang))
+       || null;
+}
+if ("speechSynthesis" in window) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+function say(text) {
+  if (!settings.voice || !("speechSynthesis" in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (voice) u.voice = voice;
+    u.rate = 0.88;
+    u.pitch = 1.15;
+    speechSynthesis.speak(u);
+  } catch (e) { /* speech unavailable */ }
+}
+function letterPhrase(k) {
+  if (k === "x") return `${SAY.x}, like in fox.`;
+  return `${SAY[k]} is for ${LETTERS[k][0]}.`;
+}
+
+/* ================= Effects ================= */
+function burstAt(el, n = 10, set = ["⭐", "✨", "🎉", "💛"]) {
+  if (!el) return;
+  if (reducedMotion) n = Math.min(n, 3);
+  const r = el.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("span");
+    s.className = "spark";
+    s.textContent = pick(set);
+    const ang = Math.random() * Math.PI * 2, d = 80 + Math.random() * 200;
+    s.style.left = cx + "px";
+    s.style.top = cy + "px";
+    s.style.setProperty("--dx", Math.cos(ang) * d + "px");
+    s.style.setProperty("--dy", Math.sin(ang) * d + "px");
+    s.style.setProperty("--r", (Math.random() * 360 - 180) + "deg");
+    fx.appendChild(s);
+    setTimeout(() => s.remove(), 1100);
+  }
+}
+function shakeTarget() {
+  const t = document.querySelector(".shake-me");
+  if (!t) return;
+  t.classList.remove("shake");
+  void t.offsetWidth;
+  t.classList.add("shake");
+}
+function toast(msg) {
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2000);
+}
+function boom() {
+  const a = unlockAudio();
+  if (!a) return;
+  try {
+    const len = Math.floor(a.sampleRate * 0.45);
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = buf;
+    f.type = "lowpass";
+    f.frequency.value = 700 + Math.random() * 700;
+    g.gain.value = 0.28;
+    src.connect(f).connect(g).connect(a.destination);
+    src.start();
+  } catch (e) { /* audio unavailable */ }
+}
+function fireworks() {
+  closeOverlay();
+  const o = document.createElement("div");
+  o.className = "overlay fw";
+  o.id = "overlay";
+  const c = document.createElement("canvas");
+  const msg = document.createElement("div");
+  msg.className = "fw-msg";
+  msg.textContent = `⭐ ${progress.stars[player]} stars!`;
+  o.append(c, msg);
+  document.body.appendChild(o);
+  overlayOpen = true;
+  o.addEventListener("pointerdown", closeOverlay);
+  sfx.big();
+  say(`Wow! ${progress.stars[player]} stars! Fireworks!`);
+
+  const W = innerWidth, H = innerHeight, dpr = window.devicePixelRatio || 1;
+  c.width = W * dpr;
+  c.height = H * dpr;
+  c.style.width = W + "px";
+  c.style.height = H + "px";
+  const ctx = c.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const G = 0.15, total = reducedMotion ? 3 : 8;
+  const rockets = [], parts = [];
+  const t0 = performance.now();
+  let last = t0, launched = 0;
+
+  function launch() {
+    const rise = H * (0.45 + Math.random() * 0.3);
+    rockets.push({
+      x: W * (0.12 + Math.random() * 0.76), y: H,
+      vx: (Math.random() - 0.5) * 1.6, vy: -Math.sqrt(2 * G * rise),
+      color: pick(FW_COLORS)
+    });
+  }
+  function explode(r) {
+    boom();
+    const n = 70, speed = 2.5 + Math.random() * 2.5;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2, sp = speed * (0.55 + Math.random() * 0.5);
+      parts.push({
+        x: r.x, y: r.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1,
+        color: Math.random() < 0.15 ? "#ffffff" : r.color
+      });
+    }
+  }
+  function frame(now) {
+    if (!o.isConnected) return;
+    const dt = Math.min(2.5, (now - last) / 16.7);
+    last = now;
+    if (launched < total && now - t0 > launched * 320) { launch(); launched++; }
+
+    // fade previous frame to leave trails, keeping the canvas transparent
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";
+
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.x += r.vx * dt;
+      r.y += r.vy * dt;
+      r.vy += G * dt;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = r.color;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (r.vy >= 0) { explode(r); rockets.splice(i, 1); }
+    }
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const q = parts[i];
+      q.vx *= 0.985;
+      q.vy = q.vy * 0.985 + 0.05 * dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.life -= 0.011 * dt;
+      if (q.life <= 0) { parts.splice(i, 1); continue; }
+      ctx.globalAlpha = q.life;
+      ctx.fillStyle = q.color;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (launched < total || rockets.length || parts.length) requestAnimationFrame(frame);
+    else closeOverlay();
+  }
+  requestAnimationFrame(frame);
+}
+function closeOverlay() {
+  const o = $("#overlay");
+  if (o) o.remove();
+  overlayOpen = false;
+}
+
+/* ================= Keyboard ================= */
+function buildKeyboard() {
+  const inner = document.createElement("div");
+  inner.className = "kb-inner";
+  ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm", " "].forEach(row => {
+    const r = document.createElement("div");
+    r.className = "kb-row";
+    for (const ch of row) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.tabIndex = -1;
+      b.className = "key" + (ch === " " ? " space" : "") + (ch === "f" || ch === "j" ? " bump" : "");
+      b.dataset.k = ch === " " ? "space" : ch;
+      b.textContent = ch === " " ? "" : ch.toUpperCase();
+      b.setAttribute("aria-label", ch === " " ? "space" : ch);
+      b.addEventListener("pointerdown", e => { e.preventDefault(); handleKey(ch); });
+      r.appendChild(b);
+    }
+    inner.appendChild(r);
+  });
+  kb.appendChild(inner);
+}
+const keyEl = k => kb.querySelector(`[data-k="${k === " " ? "space" : k}"]`);
+function setHint(k) {
+  kb.querySelectorAll(".hint").forEach(e => e.classList.remove("hint"));
+  if (k != null) {
+    const el = keyEl(k);
+    if (el) el.classList.add("hint");
+  }
+}
+function flashKey(k, cls = "pressed") {
+  const el = keyEl(k);
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 450);
+}
+
+// Wrong key: gentle feedback, plus a "slow down" pause if keys are being mashed.
+// Returns true if the mash pause kicked in (caller should skip its own speech).
+function wrongPress(k) {
+  const now = Date.now();
+  mashTimes = mashTimes.filter(t => now - t < 1500);
+  mashTimes.push(now);
+  flashKey(k, "wrong");
+  sfx.oops();
+  shakeTarget();
+  if (mashTimes.length >= 4) {
+    mashTimes = [];
+    busy = true;
+    toast("🐢 Slow fingers, one key at a time");
+    say("Slow fingers. One key at a time.");
+    later(() => { busy = false; }, 1900);
+    return true;
+  }
+  return false;
+}
+
+function addStar() {
+  progress.stars[player]++;
+  const party = progress.stars[player] % 10 === 0;
+  if (party) later(fireworks, 1600);
+  saveJSON("kx-progress", progress);
+  renderTag(true);
+  return party;
+}
+
+/* ================= Input ================= */
+const BLOCK = new Set(["Backspace", "Tab", "Enter", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
+  "/", "'", "PageUp", "PageDown", "Home", "End"]);
+function normKey(key) {
+  if (key === " ") return " ";
+  if (key && key.length === 1) {
+    const c = key.toLowerCase();
+    if (/[a-z0-9]/.test(c)) return c;
+  }
+  return null;
+}
+document.addEventListener("keydown", e => {
+  if (dlg.open) return;
+  const ae = document.activeElement;
+  if (ae && ae !== document.body) ae.blur();
+  if (document.fullscreenElement && (e.ctrlKey || e.metaKey || e.altKey)) e.preventDefault();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = normKey(e.key);
+  if (k !== null || BLOCK.has(e.key)) e.preventDefault();
+  if (k === null || e.repeat) return;
+  handleKey(k);
+});
+function handleKey(k) {
+  unlockAudio();
+  if (overlayOpen) { closeOverlay(); return; }
+  if (screen !== "game" || !mode) return;
+  flashKey(k, "pressed");
+  if (busy) return;
+  mode.onKey(k);
+}
+
+/* ================= Screens ================= */
+function leave() {
+  clearTimers();
+  mode = null;
+  busy = false;
+  mashTimes = [];
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  setHint(null);
+  closeOverlay();
+}
+function goWho() {
+  leave();
+  screen = "who";
+  player = null;
+  kb.hidden = true;
+  renderTag();
+  renderWho();
+}
+function goMenu(greeting) {
+  leave();
+  screen = "menu";
+  kb.hidden = true;
+  renderTag();
+  renderMenu();
+  say(greeting || "What do you want to play?");
+}
+function startGame(factory) {
+  leave();
+  screen = "game";
+  kb.hidden = false;
+  mode = factory();
+  mode.start();
+}
+
+function renderTag(bump) {
+  if (player == null) { tag.innerHTML = ""; return; }
+  tag.innerHTML = `<span class="tag-emoji" style="background:${P_COLORS[player]}">${P_EMOJI[player]}</span>
+    <span class="tag-name">${esc(P().name)}</span>
+    <span class="tag-stars" id="tagStars">⭐ ${progress.stars[player]}</span>`;
+  if (bump) $("#tagStars").classList.add("bump");
+}
+
+function renderWho() {
+  stage.innerHTML = `<div class="who">
+    <h1>Who's playing?</h1>
+    <div class="who-row">${[0, 1].map(i => `
+      <button class="who-card" data-i="${i}" style="--pc:${P_COLORS[i]}">
+        <span class="who-emoji">${P_EMOJI[i]}</span>
+        <span class="who-name">${esc(settings.players[i].name)}</span>
+        <span class="who-stars">⭐ ${progress.stars[i]}</span>
+      </button>`).join("")}
+    </div>
+  </div>`;
+  stage.querySelectorAll(".who-card").forEach(b => b.addEventListener("click", () => {
+    player = +b.dataset.i;
+    unlockAudio();
+    goMenu("Hi! What do you want to play?");
+  }));
+}
+
+const GAMES = [
+  { e: "🎹", label: "Press any key", make: () => exploreMode() },
+  { e: "🔤", label: "Find letters", make: () => findMode("letter") },
+  { e: "🔢", label: "Find numbers", make: () => findMode("number") },
+  { e: "🍎", label: "Count", make: () => countMode() },
+  { e: "🐶", label: "Type words", make: () => spellMode(wordSource()) },
+  { e: "✏️", label: "Type names", make: () => nameMode() }
+];
+function renderMenu() {
+  const toNext = progress.stars[player] % 10;
+  stage.innerHTML = `<div class="menu-wrap">
+    <div class="menu">${GAMES.map((g, i) => `
+      <button class="tile" data-i="${i}" style="--tc:${TILE_COLORS[i]}">
+        <span class="te">${g.e}</span><span class="tl">${g.label}</span>
+      </button>`).join("")}
+    </div>
+    <div class="progress" title="Stars until the next fireworks">${Array.from({ length: 10 }, (_, i) =>
+      `<span class="dot${i < toNext ? " on" : ""}"></span>`).join("")} 🎆</div>
+  </div>`;
+  stage.querySelectorAll(".tile").forEach(b => b.addEventListener("click", () => {
+    unlockAudio();
+    startGame(GAMES[+b.dataset.i].make);
+  }));
+}
+
+/* ================= Games ================= */
+
+// 1. Free play: every key shows big and talks
+function exploreMode() {
+  return {
+    start() {
+      stage.innerHTML = `<div class="game">
+        <div class="ex-main" id="exMain">⌨️</div>
+        <div class="ex-sub" id="exSub">Press any key!</div>
+      </div>`;
+      setHint(null);
+      say("Press any key on the keyboard!");
+    },
+    onKey(k) {
+      const main = $("#exMain"), sub = $("#exSub");
+      main.style.color = pick(FUN_COLORS);
+      if (k === " ") {
+        main.textContent = "🚀";
+        sub.textContent = "space bar";
+        say("space bar");
+      } else if (/\d/.test(k)) {
+        const n = +k;
+        main.innerHTML = `<span>${k}</span>`;
+        sub.textContent = n ? "⭐".repeat(n) : "none!";
+        say(NUM[n]);
+      } else {
+        const [w, e] = LETTERS[k];
+        main.innerHTML = `<span>${k.toUpperCase()}</span><span class="small">${k}</span>`;
+        sub.textContent = `${e} ${w}`;
+        say(letterPhrase(k));
+      }
+      main.style.animation = "none";
+      void main.offsetWidth;
+      main.style.animation = "pop .4s";
+      sfx.tap();
+      burstAt(main, 5, k === " " ? ["🚀", "✨", "🌟"] : ["✨", "⭐", "🎈", "💫"]);
+    }
+  };
+}
+
+// 2 and 3. Find the letter / find the number
+function findMode(kind) {
+  const pool = (kind === "letter" ? "abcdefghijklmnopqrstuvwxyz" : "0123456789").split("");
+  let target = null, misses = 0;
+  const recent = [];
+  const hintNow = () => setHint(P().hints === "always" || misses >= 2 ? target : null);
+  function next() {
+    misses = 0;
+    let t;
+    do { t = pick(pool); } while (recent.includes(t));
+    recent.push(t);
+    if (recent.length > Math.min(6, pool.length - 1)) recent.shift();
+    target = t;
+    stage.innerHTML = `<div class="game">
+      <div class="prompt">Find</div>
+      <div class="target shake-me" id="target">${kind === "letter" ? disp(t) : t}</div>
+      <div class="reveal" id="reveal"></div>
+    </div>`;
+    hintNow();
+    say(`Find ${keyName(t)}.`);
+  }
+  return {
+    start: next,
+    onKey(k) {
+      if (k === target) {
+        busy = true;
+        flashKey(k, "right");
+        setHint(null);
+        sfx.yes();
+        const extra = addStar() ? 5200 : 0;
+        const el = $("#target");
+        el.classList.add("got");
+        burstAt(el, 12);
+        if (kind === "letter") {
+          const [w, e] = LETTERS[k];
+          $("#reveal").textContent = `${e} ${w}`;
+          say(`${praise()}${letterPhrase(k)}`);
+        } else {
+          $("#reveal").textContent = +k ? "⭐".repeat(+k) : "zero means none!";
+          say(`${praise()}${NUM[+k]}!`);
+        }
+        later(() => { busy = false; next(); }, 2300 + extra);
+      } else {
+        misses++;
+        if (wrongPress(k)) return;
+        hintNow();
+        say(`That's ${keyName(k)}. Find ${keyName(target)}.`);
+      }
+    }
+  };
+}
+
+// 4. Count the objects, press the number
+function countMode() {
+  let n = 0, last = 0, obj = null, misses = 0;
+  function next() {
+    misses = 0;
+    const max = P().countMax;
+    do { n = 1 + Math.floor(Math.random() * max); } while (n === last && max > 1);
+    last = n;
+    obj = pick(OBJECTS);
+    stage.innerHTML = `<div class="game">
+      <div class="prompt">How many?</div>
+      <div class="objs shake-me" id="objs">${Array.from({ length: n }, (_, i) =>
+        `<span class="obj" style="animation-delay:${i * 90}ms">${obj.e}</span>`).join("")}</div>
+      <div class="reveal" id="reveal"></div>
+    </div>`;
+    setHint(null);
+    say(`How many ${obj.many}? Press the number.`);
+  }
+  function countAloud(done) {
+    const els = [...document.querySelectorAll(".obj")];
+    els.forEach(el => { el.classList.remove("counted"); el.removeAttribute("data-n"); });
+    els.forEach((el, i) => later(() => {
+      el.classList.add("counted");
+      el.dataset.n = i + 1;
+      sfx.tick(i);
+      say(NUM[i + 1]);
+    }, i * 750));
+    later(done, els.length * 750 + 250);
+  }
+  const word = () => (n === 1 ? obj.one : obj.many);
+  return {
+    start: next,
+    onKey(k) {
+      if (!/\d/.test(k)) {
+        if (!wrongPress(k)) say("Press a number key. They are on the top row.");
+        return;
+      }
+      if (+k === n) {
+        busy = true;
+        flashKey(k, "right");
+        setHint(null);
+        countAloud(() => {
+          sfx.yes();
+          const extra = addStar() ? 5200 : 0;
+          $("#reveal").textContent = `${n} ${word()}`;
+          burstAt($("#objs"), 12);
+          say(`${praise()}${NUM[n]} ${word()}!`);
+          later(() => { busy = false; next(); }, 2500 + extra);
+        });
+      } else {
+        misses++;
+        if (wrongPress(k)) return;
+        if (misses >= 2) {
+          busy = true;
+          say("Let's count together.");
+          later(() => countAloud(() => {
+            busy = false;
+            setHint(String(n));
+            say(`${NUM[n]}! Press ${NUM[n]}.`);
+          }), 1300);
+        } else {
+          say(`Not ${NUM[+k]}. Count again!`);
+        }
+      }
+    }
+  };
+}
+
+// 5 and 6. Type a word or a name letter by letter
+function spellMode(source) {
+  let item = null, pos = 0, misses = 0;
+  function mark() {
+    document.querySelectorAll(".slot").forEach((s, i) => {
+      s.classList.toggle("done", i < pos);
+      s.classList.toggle("now", i === pos);
+    });
+    setHint(pos < item.word.length && (P().hints === "always" || misses >= 2) ? item.word[pos] : null);
+  }
+  function next() {
+    item = source();
+    pos = 0;
+    misses = 0;
+    stage.innerHTML = `<div class="game">
+      <div class="spell-emoji">${item.emoji}</div>
+      <div class="slots shake-me" id="slots" style="--n:${item.word.length}">${[...item.shown].map(c =>
+        `<span class="slot">${esc(c)}</span>`).join("")}</div>
+      <div class="reveal" id="reveal"></div>
+    </div>`;
+    mark();
+    say(`${item.intro} ${[...item.word].map(c => SAY[c]).join(", ")}.`);
+  }
+  return {
+    start: next,
+    onKey(k) {
+      const t = item.word[pos];
+      if (k === t) {
+        flashKey(k, "right");
+        sfx.tap();
+        pos++;
+        misses = 0;
+        if (pos === item.word.length) {
+          busy = true;
+          mark();
+          sfx.yes();
+          const extra = addStar() ? 5200 : 0;
+          burstAt($("#slots"), 14);
+          say(`${item.outro} ${praise()}`.trim());
+          later(() => { busy = false; next(); }, 2900 + extra);
+        } else {
+          say(SAY[k]);
+          mark();
+        }
+      } else {
+        misses++;
+        if (wrongPress(k)) return;
+        mark();
+        say(`Find ${SAY[t]}.`);
+      }
+    }
+  };
+}
+function wordSource() {
+  let bag = [];
+  return () => {
+    if (!bag.length) bag = WORDS.slice().sort(() => Math.random() - 0.5);
+    const [w, e] = bag.pop();
+    return { word: w, shown: P().upper ? w.toUpperCase() : w, intro: `Let's type ${w}.`, outro: `${w}!`, emoji: e };
+  };
+}
+function nameMode() {
+  const order = [player, 1 - player];
+  const names = [];
+  order.forEach(j => {
+    const raw = settings.players[j].name;
+    const letters = raw.toLowerCase().replace(/[^a-z]/g, "");
+    if (letters.length < 2) return;   // the default initials are not a name to type
+    names.push({
+      word: letters,
+      shown: P().upper ? letters.toUpperCase() : letters[0].toUpperCase() + letters.slice(1),
+      intro: "Let's type a name.",   // names are never spoken aloud
+      outro: "You did it!",
+      emoji: P_EMOJI[j]
+    });
+  });
+  if (!names.length) {
+    return {
+      start() {
+        stage.innerHTML = `<div class="game">
+          <div class="ex-main">✏️</div>
+          <div class="ex-sub">Ask a grown-up to add your name<br>in ⚙️ settings.</div>
+        </div>`;
+        setHint(null);
+        say("Ask a grown-up to add your name.");
+      },
+      onKey() {}
+    };
+  }
+  let i = 0;
+  return spellMode(() => names[i++ % names.length]);
+}
+
+/* ================= Settings ================= */
+function openSettings() {
+  leaveSpeech();
+  const f = $("#setForm");
+  $("#setPlayers").innerHTML = [0, 1].map(i => {
+    const p = settings.players[i];
+    const sel = c => (c ? " selected" : "");
+    return `<fieldset>
+      <legend>${P_EMOJI[i]} ${esc(p.name)}</legend>
+      <label>Name <input name="name${i}" maxlength="14" autocomplete="off" value="${esc(p.name)}" placeholder="${DEFAULT_NAMES[i]}"></label>
+      <label>Key hints
+        <select name="hints${i}">
+          <option value="always"${sel(p.hints === "always")}>Always glow the right key</option>
+          <option value="mistakes"${sel(p.hints === "mistakes")}>Glow only after 2 misses</option>
+        </select></label>
+      <label>Letters on screen
+        <select name="upper${i}">
+          <option value="1"${sel(p.upper)}>CAPITALS (match the keys)</option>
+          <option value="0"${sel(!p.upper)}>lowercase</option>
+        </select></label>
+      <label>Count up to
+        <select name="count${i}">
+          <option value="5"${sel(p.countMax === 5)}>5</option>
+          <option value="9"${sel(p.countMax === 9)}>9</option>
+        </select></label>
+      <button type="button" class="link" data-reset="${i}">Reset stars</button>
+    </fieldset>`;
+  }).join("");
+  f.elements.sound.checked = settings.sound;
+  f.elements.voice.checked = settings.voice;
+  $("#setPlayers").querySelectorAll("[data-reset]").forEach(b => b.addEventListener("click", () => {
+    const i = +b.dataset.reset;
+    if (confirm(`Reset stars for ${settings.players[i].name}?`)) {
+      progress.stars[i] = 0;
+      saveJSON("kx-progress", progress);
+      renderTag();
+      if (screen === "who") renderWho();
+      if (screen === "menu" && player === i) renderMenu();
+    }
+  }));
+  dlg.returnValue = "";
+  dlg.showModal();
+}
+function leaveSpeech() { if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+dlg.addEventListener("close", () => {
+  if (dlg.returnValue !== "save") return;
+  const f = $("#setForm").elements;
+  [0, 1].forEach(i => {
+    const p = settings.players[i];
+    p.name = (f[`name${i}`].value.trim() || DEFAULT_NAMES[i]).slice(0, 14);
+    p.hints = f[`hints${i}`].value;
+    p.upper = f[`upper${i}`].value === "1";
+    p.countMax = +f[`count${i}`].value;
+  });
+  settings.sound = f.sound.checked;
+  settings.voice = f.voice.checked;
+  saveJSON("kx-settings", settings);
+  renderTag();
+  if (screen === "who") renderWho();
+  else if (screen === "menu") renderMenu();
+  else if (screen === "game") goMenu();
+});
+
+/* ================= Top bar ================= */
+$("#homeBtn").addEventListener("click", () => (screen === "game" ? goMenu() : goWho()));
+$("#settingsBtn").addEventListener("click", openSettings);
+$("#fsBtn").addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock();
+    } else {
+      if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+      await document.exitFullscreen();
+    }
+  } catch (e) { /* fullscreen not available */ }
+});
+
+/* ================= Boot ================= */
+buildKeyboard();
+goWho();
+</script>
+</body>
+</html>
