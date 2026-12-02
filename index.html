@@ -106,8 +106,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .ex-main .small { font-size: .6em; opacity: .8; }
 .ex-sub { font-size: clamp(28px, 5vw, 56px); text-align: center; max-width: 90vw; }
 
-.objs { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 2vw, 22px); max-width: min(900px, 95vw); padding: 16px; }
-.obj { font-size: clamp(48px, min(11vw, 13vh), 110px); line-height: 1.1; position: relative; animation: drop .4s backwards; transition: transform .2s, filter .2s; }
+.objs { display: grid; grid-template-columns: repeat(var(--cols, 5), auto); justify-content: center; gap: clamp(6px, 1.6vw, 18px); padding: 12px; }
+.objs.empty { width: min(420px, 70vw); height: min(16vh, 130px); border: 5px dashed var(--key-edge); border-radius: 28px; background: rgba(255, 255, 255, .6); }
+.obj { font-size: clamp(40px, min(8.5vw, 10vh), 96px); line-height: 1.1; position: relative; animation: drop .4s backwards; transition: transform .2s, filter .2s; }
 .obj.counted { transform: scale(1.15); filter: drop-shadow(0 0 10px var(--sun)); }
 .obj.counted::after {
   content: attr(data-n); position: absolute; top: -.15em; right: -.25em; font-size: .38em;
@@ -287,10 +288,23 @@ const OBJECTS = [
   { one: "flower", many: "flowers", e: "🌼" }, { one: "ball", many: "balls", e: "⚽" }
 ];
 const WORDS = [
+  // 3 letters
   ["cat", "🐱"], ["dog", "🐶"], ["sun", "☀️"], ["pig", "🐷"], ["bus", "🚌"], ["hat", "🎩"],
   ["bed", "🛏️"], ["fox", "🦊"], ["bee", "🐝"], ["cow", "🐮"], ["car", "🚗"], ["egg", "🥚"],
   ["owl", "🦉"], ["ant", "🐜"], ["bat", "🦇"], ["box", "📦"], ["cup", "🥤"], ["hen", "🐔"],
-  ["bug", "🐛"], ["map", "🗺️"]
+  ["bug", "🐛"], ["map", "🗺️"], ["van", "🚐"], ["key", "🔑"], ["pie", "🥧"], ["ice", "🧊"],
+  // 4 letters
+  ["fish", "🐟"], ["frog", "🐸"], ["duck", "🦆"], ["cake", "🎂"], ["star", "⭐"], ["moon", "🌙"],
+  ["tree", "🌳"], ["boat", "⛵"], ["ball", "⚽"], ["bear", "🐻"], ["lion", "🦁"], ["kite", "🪁"],
+  ["bird", "🐦"], ["milk", "🥛"], ["shoe", "👟"], ["sock", "🧦"], ["rain", "🌧️"], ["snow", "❄️"],
+  ["corn", "🌽"], ["drum", "🥁"], ["bell", "🔔"], ["ship", "🚢"], ["crab", "🦀"], ["goat", "🐐"],
+  ["book", "📖"], ["fire", "🔥"], ["leaf", "🍃"], ["door", "🚪"], ["hand", "✋"], ["foot", "🦶"],
+  // 5 letters
+  ["apple", "🍎"], ["horse", "🐴"], ["tiger", "🐯"], ["zebra", "🦓"], ["whale", "🐳"], ["snake", "🐍"],
+  ["sheep", "🐑"], ["mouse", "🐭"], ["train", "🚂"], ["truck", "🚚"], ["plane", "✈️"], ["house", "🏠"],
+  ["pizza", "🍕"], ["bread", "🍞"], ["lemon", "🍋"], ["robot", "🤖"], ["heart", "❤️"], ["clock", "⏰"],
+  ["chair", "🪑"], ["cloud", "☁️"], ["shark", "🦈"], ["snail", "🐌"], ["panda", "🐼"], ["llama", "🦙"],
+  ["tooth", "🦷"], ["candy", "🍬"], ["queen", "👸"], ["crown", "👑"]
 ];
 const P_COLORS = ["#4cc9f0", "#f15bb5"];
 const P_EMOJI = ["🚀", "🌈"];
@@ -310,7 +324,7 @@ const stage = $("#stage"), kb = $("#keyboard"), fx = $("#fx"), tag = $("#playerT
 
 /* ================= State ================= */
 const DEFAULT_NAMES = ["S", "E"];
-const DEF_PLAYER = i => ({ name: DEFAULT_NAMES[i], hints: "always", upper: true, countMax: 5 });
+const DEF_PLAYER = i => ({ name: DEFAULT_NAMES[i], hints: "always", upper: true, countTo: 9, wordMax: 5 });
 const savedSet = loadJSON("kx-settings") || {};
 const settings = {
   sound: savedSet.sound !== false,
@@ -842,13 +856,13 @@ function countMode() {
   let n = 0, last = 0, obj = null, misses = 0;
   function next() {
     misses = 0;
-    const max = P().countMax;
-    do { n = 1 + Math.floor(Math.random() * max); } while (n === last && max > 1);
+    const max = P().countTo;
+    do { n = Math.floor(Math.random() * (max + 1)); } while (n === last);
     last = n;
     obj = pick(OBJECTS);
     stage.innerHTML = `<div class="game">
       <div class="prompt">How many?</div>
-      <div class="objs shake-me" id="objs">${Array.from({ length: n }, (_, i) =>
+      <div class="objs shake-me${n === 0 ? " empty" : ""}" id="objs" style="--cols:${Math.min(Math.max(n, 1), 5)}">${Array.from({ length: n }, (_, i) =>
         `<span class="obj" style="animation-delay:${i * 90}ms">${obj.e}</span>`).join("")}</div>
       <div class="reveal" id="reveal"></div>
     </div>`;
@@ -881,9 +895,9 @@ function countMode() {
         countAloud(() => {
           sfx.yes();
           const extra = addStar() ? 5200 : 0;
-          $("#reveal").textContent = `${n} ${word()}`;
+          $("#reveal").textContent = n ? `${n} ${word()}` : `0, no ${obj.many}`;
           burstAt($("#objs"), 12);
-          say(`${praise()}${NUM[n]} ${word()}!`);
+          say(n ? `${praise()}${NUM[n]} ${word()}!` : `${praise()}Zero! No ${obj.many}.`);
           later(() => { busy = false; next(); }, 2500 + extra);
         });
       } else {
@@ -895,7 +909,7 @@ function countMode() {
           later(() => countAloud(() => {
             busy = false;
             setHint(String(n));
-            say(`${NUM[n]}! Press ${NUM[n]}.`);
+            say(n ? `${NUM[n]}! Press ${NUM[n]}.` : `There are none. That's zero! Press zero.`);
           }), 1300);
         } else {
           say(`Not ${NUM[+k]}. Count again!`);
@@ -961,7 +975,7 @@ function spellMode(source) {
 function wordSource() {
   let bag = [];
   return () => {
-    if (!bag.length) bag = WORDS.slice().sort(() => Math.random() - 0.5);
+    if (!bag.length) bag = WORDS.filter(([w]) => w.length <= P().wordMax).sort(() => Math.random() - 0.5);
     const [w, e] = bag.pop();
     return { word: w, shown: P().upper ? w.toUpperCase() : w, intro: `Let's type ${w}.`, outro: `${w}!`, emoji: e };
   };
@@ -1018,10 +1032,16 @@ function openSettings() {
           <option value="1"${sel(p.upper)}>CAPITALS (match the keys)</option>
           <option value="0"${sel(!p.upper)}>lowercase</option>
         </select></label>
-      <label>Count up to
+      <label>Counting
         <select name="count${i}">
-          <option value="5"${sel(p.countMax === 5)}>5</option>
-          <option value="9"${sel(p.countMax === 9)}>9</option>
+          <option value="9"${sel(p.countTo === 9)}>0 to 9</option>
+          <option value="5"${sel(p.countTo === 5)}>0 to 5</option>
+        </select></label>
+      <label>Words
+        <select name="words${i}">
+          <option value="5"${sel(p.wordMax === 5)}>Up to 5 letters</option>
+          <option value="4"${sel(p.wordMax === 4)}>Up to 4 letters</option>
+          <option value="3"${sel(p.wordMax === 3)}>3 letters only</option>
         </select></label>
       <button type="button" class="link" data-reset="${i}">Reset stars</button>
     </fieldset>`;
@@ -1050,7 +1070,8 @@ dlg.addEventListener("close", () => {
     p.name = (f[`name${i}`].value.trim() || DEFAULT_NAMES[i]).slice(0, 14);
     p.hints = f[`hints${i}`].value;
     p.upper = f[`upper${i}`].value === "1";
-    p.countMax = +f[`count${i}`].value;
+    p.countTo = +f[`count${i}`].value;
+    p.wordMax = +f[`words${i}`].value;
   });
   settings.sound = f.sound.checked;
   settings.voice = f.voice.checked;
